@@ -34,6 +34,8 @@ def simulate(cfg: PaperCfg, trades: Sequence[Trade], signal_ts: float, data_end_
         else:
             return {"signal_ts": signal_ts, "status": "NO_FILL" if data_end_ts >= fill_ts + tstop else "OPEN"}
     ep, ev = entry.price_sol, entry.v_sol
+    if ep <= 0:
+        return {"signal_ts": signal_ts, "status": "NO_FILL"}
     end_ts = fill_ts + tstop
     exit_t: Trade | None = None
     reason = ""
@@ -43,6 +45,8 @@ def simulate(cfg: PaperCfg, trades: Sequence[Trade], signal_ts: float, data_end_
             continue
         if t.ts > end_ts:
             break
+        if t.price_sol <= 0:
+            continue
         last_in = t
         r = t.price_sol / ep - 1
         if r >= tp:

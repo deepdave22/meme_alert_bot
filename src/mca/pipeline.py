@@ -103,7 +103,7 @@ class Pipeline:
     async def handle(self, ev: Event) -> None:
         self.now = max(self.now, ev.ts)
         if isinstance(ev, Trade):
-            if ev.quote_non_sol:
+            if ev.quote_non_sol or ev.v_sol <= 0 or ev.price_sol <= 0:
                 nrec = self.tracker.get(ev.mint)
                 if nrec is not None:  # cannot price in SOL from the event prefix => stop tracking (logged)
                     METRICS.inc("tokens_non_sol_quote")
@@ -380,11 +380,18 @@ class Pipeline:
             (f"snap{o}", rec.created_ts + o, None) for o in self.cfg.decision.decision_snapshots_s] if label else []
         if rec.alert_ts is not None and label:
             entries.append(("alert", rec.alert_ts, rec.extra.get("alert_price")))
+        # A token closed as "dead" (no curve trades for N min) has a final price path, so its labels are
+        # complete. Migrated tokens keep trading on an AMM we don't observe => data ends at migration.
+        data_end = now
+        if rec.migrated_ts is not None:
+            data_end = rec.migrated_ts
+        elif reason == "dead":
+            data_end = float("inf")
         for kind, ets, eprice in entries:
             if ets > now:
                 continue
             for h in self.cfg.labels.horizons_min:
-                lab = label_entry(rec.trades, ets, h, self.cfg.labels, insiders, now, entry_price=eprice)
+                lab = label_entry(rec.trades, ets, h, self.cfg.labels, insiders, data_end, entry_price=eprice)
                 if lab is not None:
                     rows.append({"mint": rec.mint, "entry_kind": kind, **lab})
         await self.repo.upsert_labels(rows)

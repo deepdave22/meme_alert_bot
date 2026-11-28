@@ -18,7 +18,7 @@ Everything is free: no paid API, data provider or RPC is needed.
 # 1. Install uv (https://docs.astral.sh/uv/), then:
 uv sync                       # Python 3.11+, pinned deps from uv.lock
 cp .env.example .env          # optional: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
-uv run pytest                 # 50 tests
+uv run pytest                 # 51 tests
 
 # 2. Run (Ctrl+C to stop)
 uv run python -m mca.main

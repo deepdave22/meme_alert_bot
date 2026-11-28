@@ -47,3 +47,30 @@ async def test_replay_fills_db_and_is_deterministic(tmp_path: Path, cfg: AppConf
     assert c["feature_snapshots"] > 0 and c["decisions"] > 0 and c["gate_results"] > 0 and c["labels"] > 0
     assert r1["alerts"] >= 1 and r1["paper_trades"] == r1["alerts"]
     assert int(str(r1["messages"])) >= r1["alerts"]  # alerts + follow-ups
+
+
+async def test_dead_tokens_get_complete_labels(tmp_path: Path, cfg: AppConfig) -> None:
+    """A token that stops trading is closed as 'dead'; its 15m/30m labels are complete (price is final)."""
+    from conftest import T0, created, trade
+
+    from mca.db.repo import Repo
+    from mca.models import Tick
+    from mca.pipeline import MemoryNotifier, Pipeline
+
+    repo = Repo.for_path(str(tmp_path / "d.sqlite3"))
+    await repo.init()
+    p = Pipeline(cfg, repo, MemoryNotifier(), live=False)
+    await p.start()
+    c = created()
+    await p.handle(c)
+    for i in range(5):
+        await p.handle(trade(c.mint, T0 + 5 + i * 10, f"w{i}", True, 0.5, 1e7, 3e-8 * (1 + i / 10)))
+    t = T0 + 60
+    while t < T0 + 60 + cfg.tracking.dead_after_minutes * 60 + 30:
+        await p.handle(Tick(ts=t))
+        t += 5
+    labels = await repo.all_labels()
+    assert labels and all(lab["complete"] for lab in labels if lab["entry_kind"] == "snap30")
+    tok = await repo.get_token(c.mint)
+    assert tok and tok["state"] == "CLOSED" and tok["state_reason"] == "dead"
+    await repo.close()
