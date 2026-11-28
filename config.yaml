@@ -1,0 +1,157 @@
+# All thresholds/weights live here. Nothing in code is hard-coded.
+# Secrets (Telegram token, optional RPC key) go in .env only.
+
+ingest:
+  pumpportal_url: "wss://pumpportal.fun/api/data"   # free: creates + migrations only (trades need paid key)
+  pumpportal_enabled: true
+  solana_ws_url: "wss://api.mainnet-beta.solana.com" # free public RPC; logsSubscribe on pump.fun program
+  solana_logs_enabled: true
+  commitment: "confirmed"
+  queue_maxsize: 20000          # bounded queue; overflow drops oldest trades of untracked mints first
+  dedupe_cache_size: 200000
+  reconnect_base_s: 1.0
+  reconnect_max_s: 60.0
+  idle_timeout_s: 60            # no message for this long => force reconnect
+  tick_interval_s: 1.0          # wall-clock tick for timers in live mode
+
+tracking:
+  max_tracked_mints: 300
+  max_track_minutes: 60
+  dead_after_minutes: 10        # no trades for N minutes => CLOSED
+  snapshot_5s_until_s: 900      # 5s snapshots for first 15 min
+  snapshot_30s_until_s: 3600    # 30s snapshots up to 60 min
+
+storage:
+  db_path: "data/mca.sqlite3"
+  retention_days_unlabeled_trades: 14   # compaction of raw trades for tokens with no labels; labeled rows never deleted
+  record_raw_events: true               # also write raw events to data/raw/*.jsonl (replay + training)
+  raw_dir: "data/raw"
+
+rpc:
+  http_url: "https://api.mainnet-beta.solana.com"
+  timeout_s: 8
+  max_rps: 4                    # public RPC: ~100 req/10s per IP, stricter per method
+  breaker_fail_threshold: 5
+  breaker_reset_s: 60
+
+rugcheck:
+  enabled: true
+  base_url: "https://api.rugcheck.xyz"
+  timeout_s: 6
+  min_interval_s: 1.2           # be polite; free endpoint has undocumented limits (429 documented)
+  cache_ttl_s: 600
+  use_full_report: true         # /report (undocumented schema; fields verified from live samples) else /report/summary
+
+gates:
+  authority:
+    enabled: true
+    risky_extensions: [transferFeeConfig, permanentDelegate, transferHook, pausableConfig, nonTransferable, defaultAccountState, confidentialTransferMint]
+  sellability:
+    enabled: true
+    require_observed_sell: false   # best-effort: an observed non-creator sell is evidence, not proof
+  rugcheck:
+    enabled: true
+    reject_if_rugged: true
+    max_danger_risks: 2
+    ignore_risk_names: ["Single holder ownership", "High holder concentration", "Low Liquidity", "Low amount of LP Providers"]  # duplicated by our own holder gate / normal for curve tokens
+  holders:
+    enabled: true
+    max_top10_pct: 45.0           # of total supply, excluding curve/pool & protocol accounts
+    max_creator_pct: 10.0
+  creator:
+    enabled: true
+    max_prior_rugs: 2
+    min_prior_launches_for_rate: 3
+    max_rug_rate: 0.7
+  clusters:
+    enabled: true                 # trade-stream heuristics (free). Funding-source check needs RPC:
+    funding_check_enabled: false  # phase-2 flag, OFF by default (RPC heavy)
+    early_slots: 2                # buyers within N slots of creation = snipers/insiders
+    max_insider_supply_pct: 30.0
+  wash:
+    enabled: true
+    round_trip_tolerance: 0.05
+    max_round_trip_wallets: 5
+    min_volume_per_wallet_sol: 0.0
+  metadata:
+    enabled: true
+    hard_gate: false              # weak signal; feature only unless extreme
+    timeout_s: 4
+    duplicate_name_window_h: 24
+    max_duplicate_names: 25
+    # ipfs.io / dweb.link / w3s.link answered HTTP 429 "service worker gateway only" (verified 2026-11-28)
+    ipfs_gateways: ["https://pump.mypinata.cloud/ipfs", "https://gateway.pinata.cloud/ipfs", "https://4everland.io/ipfs"]
+
+decision:
+  snapshots_s: [15, 30, 60, 120]  # feature snapshots after creation
+  decision_snapshots_s: [30, 60, 120]  # alert is considered at these (first qualifying wins)
+  gate_budget_ms: 3000
+
+rules_v0:
+  alert_min_opportunity: 60
+  alert_max_rug_risk: 50
+  opportunity_weights:          # each signal is normalized 0..1 then weighted; sum -> 0..100
+    unique_buyers: 0.25         # norm: min(x / 40, 1)
+    buy_sell_ratio: 0.15        # norm: min(x / 4, 1)
+    net_sol_flow: 0.20          # norm: min(x / 10 SOL, 1)
+    trade_rate: 0.10            # norm: min(x / 2 per s, 1)
+    curve_progress: 0.10        # norm: progress% / 50
+    smart_wallets: 0.10         # norm: min(n / 3, 1)
+    buyer_growth: 0.10          # norm: min(new buyers last window / 15, 1)
+  opportunity_norms: {unique_buyers: 40, buy_sell_ratio: 4, net_sol_flow: 10, trade_rate: 2, curve_progress: 50, smart_wallets: 3, buyer_growth: 15}
+  rug_weights:                  # each 0..1 -> sum*100 (clipped)
+    insider_supply: 0.30        # norm: insider_pct / 40
+    creator_holding: 0.15       # norm: creator_pct / 20
+    top10_concentration: 0.15   # norm: top10_pct / 60
+    creator_sold: 0.15          # 1 if creator sold any
+    creator_bad_history: 0.10   # prior rug rate
+    rugcheck_danger: 0.10       # min(dangers / 3, 1)
+    wash_trading: 0.05          # min(round_trip_wallets / 5, 1)
+  rug_norms: {insider_supply: 40, creator_holding: 20, top10_concentration: 60, rugcheck_danger: 3, wash_trading: 5}
+
+labels:
+  horizons_min: [5, 15, 30]
+  rug_drop_from_peak: 0.80
+  rug_insider_sell_pct: 0.50    # creator/insiders sold >= X of holdings ...
+  rug_insider_price_drop: 0.50  # ... while price fell >= 50%
+  tp_sl_pairs: [[0.30, 0.20], [0.50, 0.25], [1.00, 0.30]]
+
+paper:
+  enabled: true
+  size_sol: 0.5
+  entry_delay_s: 10
+  take_profit: 0.30
+  stop_loss: 0.20
+  time_stop_min: 10
+  fee_bps_per_side: 125          # observed on-chain 2026-11-28: protocol 95 bps + creator 30 bps
+  priority_fee_sol: 0.0005       # per transaction
+  extra_slippage_bps: 100        # latency/competition slippage on top of curve price impact
+  india_tax_view: false          # APPROXIMATE, not tax advice: 30% on gains, no loss set-off, 1% TDS
+
+alerts:
+  max_per_hour: 6
+  heartbeat_minutes: 10          # warn if no launches ingested for N minutes
+  followup_minutes: [5, 15]
+  dry_run_outbox: "data/outbox.jsonl"
+  sol_usd_fallback: 0.0          # 0 => don't show USD unless fetched (CoinGecko free, optional)
+  sol_usd_fetch: true
+
+model:
+  ml_alerts_enabled: false       # can only become effective if validation gate passes
+  artifacts_dir: "data/models"
+  seed: 42
+  quantiles: [0.1, 0.5, 0.9]
+  walk_forward_folds: 5
+  embargo_minutes: 15
+  bootstrap_samples: 1000
+  knn_neighbors: 200
+
+confidence:
+  min_total_labeled_tokens: 20000
+  min_neighbors: 100
+  max_ece: 0.05
+  min_bucket_samples: 300
+
+metrics:
+  http_port: 9108
+  summary_interval_s: 60
