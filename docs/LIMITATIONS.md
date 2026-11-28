@@ -1,0 +1,33 @@
+# Limitations: read this before trading on any alert
+
+## The market
+- **Most meme coins fail or rug, and most retail traders lose money.** A filter that keeps the "least bad" launches is still selecting from a population with negative expected value for the average participant.
+- **Fast bots probably trade any signal this system finds.** Snipers act in the creation slot. This system decides at T+30s at the earliest, and you act manually after that.
+- **Alerts arrive after the price has already moved.** All upside, downside, labels and paper trades are measured from the price at alert time, never from the launch price. Paper entries add a further configurable delay (10 s by default) plus slippage.
+
+## The model and the numbers
+- **Model quality depends on data collected here.** Early outputs are unvalidated. Rules mode is labelled `UNVALIDATED (rules-based)` and confidence is capped at LOW.
+- **ML alerts stay off until validation passes.** The latest walk-forward run must beat both baselines on net paper PnL with a bootstrap CI lower bound above 0, and pass calibration checks, on at least 20,000 labelled tokens (configurable). Until then the daily report says "ML not validated: <reason>".
+- **Up/downside ranges only appear when there is enough data.** They need at least `min_neighbors` similar past launches with completed labels. Until then the alert shows "n/a".
+- **Paper results are modelled, not real.**
+  - Fees are 1.25% per side, the rate observed on chain on 2026-11-28: 0.95% protocol plus 0.30% creator.
+  - Slippage combines constant-product price impact with an extra 1%.
+  - Each transaction has a fixed priority fee.
+  - Real fills can be much worse during fast moves, and stop losses gap through.
+
+## Data coverage (free sources only)
+- **Trades come from the free public Solana RPC** (`logsSubscribe` on the pump.fun program).
+  - It is rate-limited, offers no SLA, and can disconnect. Reconnect logic handles drops, but trades sent while disconnected are lost.
+  - No backfill is attempted, because the public RPC rate-limits history calls.
+- **PumpPortal's per-token trade stream is not used** because it is paid. PumpPortal is used only for free creations and migrations.
+- **Curves quoted in a non-SOL token are not supported.** pump.fun now has curves quoted in other tokens. Their TradeEvent reports 0 for the SOL fields (6 of 44 mints in the 2026-11-28 sample). Those tokens are logged and then closed with `non_sol_quote_unsupported`.
+- **About 30% of SOL-quoted trade events report `sol_amount = 0`.** The SOL leg is estimated from the curve price and flagged (`sol_estimated`).
+- **Holder concentration comes from our own trade stream.** Tokens moved by plain transfers (airdrops, transfers to fresh wallets) are invisible to it. The public RPC returned HTTP 429 for `getTokenLargestAccounts`. RugCheck top-holder data is used as a cross-check.
+- **Sellability is best-effort.** A simulated sell would need a signed transaction from a funded wallet, and this system holds no keys. Evidence used instead: no transfer-blocking Token-2022 extensions, and observed non-creator sells.
+- **The funding-source cluster check is off by default** (`funding_check_enabled`), because it needs several RPC calls per wallet.
+- **RugCheck's full `/report` endpoint has no published schema.** Fields were verified against live responses and may change. The endpoint is free, but its rate limits are undocumented.
+- **Metadata on `ipfs.io` currently returns HTTP 429.** Requests are rewritten to other public gateways, which may change.
+- **The bonding-curve progress formula assumes the standard curve**: 793.1M real tokens at start, verified on chain on 2026-11-28. Non-standard curves would show the wrong progress.
+
+## Not advice
+This is analysis software, not financial advice. The optional India after-tax view is approximate and is not tax advice. You are responsible for your own taxes and compliance. The system never places trades, holds private keys or signs transactions.
