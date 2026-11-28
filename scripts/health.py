@@ -1,4 +1,8 @@
-"""Health check: queries the running app's /metrics endpoint and the DB freshness. Exit code 1 if unhealthy.
+"""Health check: queries the running app's /metrics endpoint (stream status + last launch time).
+Exit code 1 if unhealthy.
+
+It deliberately does not open the SQLite DB: on a Windows bind mount (docker compose on Docker Desktop)
+SQLite cannot share the file between processes while the app is writing ("unable to open database file").
 
 Usage: uv run python scripts/health.py [--port 9108] [--max-quiet-min 10]
 """
@@ -11,11 +15,11 @@ import sys
 import time
 
 import httpx
-from _common import open_repo
 
 
 async def main(port: int, max_quiet_min: float) -> int:
     ok = True
+    m: dict[str, str] = {}
     try:
         r = httpx.get(f"http://127.0.0.1:{port}/metrics", timeout=5)
         m = dict(line.split(" ", 1) for line in r.text.strip().splitlines())
@@ -26,12 +30,10 @@ async def main(port: int, max_quiet_min: float) -> int:
     except httpx.HTTPError as e:
         print("metrics endpoint unreachable:", type(e).__name__)
         ok = False
-    _cfg, repo = await open_repo()
-    ts = await repo.created_timestamps()
-    quiet = (time.time() - ts[-1]) / 60 if ts else None
-    print(f"last launch {quiet:.1f} min ago" if quiet is not None else "no launches in DB")
+    last = float(m["mca_last_launch_ts"]) if "mca_last_launch_ts" in m else None
+    quiet = (time.time() - last) / 60 if last else None
+    print(f"last launch {quiet:.1f} min ago" if quiet is not None else "no launch seen yet")
     ok &= quiet is not None and quiet < max_quiet_min
-    await repo.close()
     print("HEALTHY" if ok else "UNHEALTHY")
     return 0 if ok else 1
 

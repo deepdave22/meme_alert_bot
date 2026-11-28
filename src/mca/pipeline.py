@@ -133,6 +133,7 @@ class Pipeline:
             return
         await self.repo.upsert_token(ev)  # log EVERY launch (no selection bias)
         self.state.last_create_ts = ev.ts
+        METRICS.set("last_launch_ts", ev.ts)  # read by scripts/health.py (no second DB connection needed)
         self.state.create_times.append(ev.ts)
         self.state.stream_down_warned = False
         if not self.subs.add(ev.mint):
