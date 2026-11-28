@@ -18,7 +18,7 @@ Everything is free: no paid API, data provider or RPC is needed.
 # 1. Install uv (https://docs.astral.sh/uv/), then:
 uv sync                       # Python 3.11+, pinned deps from uv.lock
 cp .env.example .env          # optional: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
-uv run pytest                 # 51 tests
+uv run pytest                 # 55 tests
 
 # 2. Run (Ctrl+C to stop)
 uv run python -m mca.main
@@ -71,6 +71,7 @@ flowchart LR
 | Holder concentration via RPC | `getTokenLargestAccounts` returned HTTP 429 on the public RPC, so concentration is computed from our own trade stream. RugCheck is the cross-check. |
 | Metadata from the URI | `ipfs.io` / `dweb.link` / `w3s.link` return 429. Requests are rewritten to Pinata or 4everland gateways (configurable). |
 | Every curve is SOL-quoted | Some curves use another quote token (SOL fields = 0). Those tokens are logged, then closed as `non_sol_quote_unsupported`. |
+| Every trade is organic | **~57% of new coins are Mayhem Mode coins.** Pump.fun's own fee-free AI agent (`BwWK17cb…de6s`, listed on pump.fun/docs/mayhem-mode) trades them for 24h and moves virtual SOL reserves outside constant-product: one coin went from 30 to ~3 virtual SOL in 60 s. The `curve` gate rejects them and they are kept out of the similar-launches pool. On the other coins, all 37,750 recorded trades held the constant-product invariant and virtual SOL never fell below 30. |
 | `getTransaction` defaults | `maxSupportedTransactionVersion` must be **1**. |
 | RugCheck schema | `/report/summary` is documented. `/report` has no schema, so only observed fields are used. Both are public and need no key. |
 

@@ -30,6 +30,11 @@ class NeighborSummary:
     rug_rate: float | None
     p_tp_before_sl: float | None
     expected_net: float | None
+    pool: int = 0  # eligible labeled launches the k neighbours were drawn from
+
+
+def _empty() -> NeighborSummary:
+    return NeighborSummary(0, None, None, None, None, None, None, None, None, None, None)
 
 
 def round_trip_cost_pct(cfg: PaperCfg, v_sol: float = 30.0) -> float:
@@ -57,12 +62,13 @@ class KnnIndex:
 
     def query(self, feats: dict[str, Any], k: int, now_ts: float, paper: PaperCfg) -> NeighborSummary:
         if len(self.df) == 0:
-            return NeighborSummary(0, *([None] * 10))
+            return _empty()
         q = np.array([float(feats.get(c) or 0.0) for c in KNN_FEATURES])
         qz = np.nan_to_num((q - self.mu.to_numpy()) / self.sd.to_numpy())
         valid = self.end_ts <= now_ts
         if not valid.any():
-            return NeighborSummary(0, *([None] * 10))
+            return _empty()
+        pool = int(valid.sum())
         d = np.linalg.norm(self.x[valid] - qz, axis=1)
         idx = np.flatnonzero(valid)[np.argsort(d, kind="stable")[:k]]
         nb = self.df.iloc[idx]
@@ -82,4 +88,5 @@ class KnnIndex:
         return NeighborSummary(
             count=len(nb), up_p10=float(q10), up_p50=float(q50), up_p90=float(q90),
             dn_p10=float(d10), dn_p50=float(d50), dn_p90=float(d90), median_final=float(np.median(fin)),
-            rug_rate=float(rug.mean()), p_tp_before_sl=p_tp, expected_net=float(realized.mean() - cost))
+            rug_rate=float(rug.mean()), p_tp_before_sl=p_tp, expected_net=float(realized.mean() - cost),
+            pool=pool)

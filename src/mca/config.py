@@ -135,7 +135,19 @@ class MetadataGateCfg(BaseModel):
         "https://pump.mypinata.cloud/ipfs", "https://gateway.pinata.cloud/ipfs", "https://4everland.io/ipfs"])
 
 
+class CurveGateCfg(BaseModel):
+    """Bonding-curve sanity. Standard pump.fun curves start at 30 virtual SOL and can never drop below it."""
+
+    enabled: bool = True
+    reject_mayhem: bool = True
+    # Official Mayhem Mode trading agent (pump.fun/docs/mayhem-mode): fee-free, pump-funded AI trader.
+    mayhem_agent_wallets: list[str] = Field(
+        default_factory=lambda: ["BwWK17cbHxwWBKZkUYvzxLcNQ1YVyaFezduWbtm2de6s"])
+    min_v_sol: float = 29.5
+
+
 class GatesCfg(BaseModel):
+    curve: CurveGateCfg = CurveGateCfg()
     authority: AuthorityGateCfg = AuthorityGateCfg()
     sellability: SellabilityGateCfg = SellabilityGateCfg()
     rugcheck: RugcheckGateCfg = RugcheckGateCfg()
@@ -200,6 +212,8 @@ class ModelCfg(BaseModel):
     embargo_minutes: float = 15
     bootstrap_samples: int = 1000
     knn_neighbors: int = 200
+    knn_min_pool_factor: float = 2.0   # ranges only when the pool is >= factor * k (else "similar" = everyone)
+    knn_reload_minutes: float = 10     # refresh kNN index + labeled count from the DB (event time)
 
 
 class ConfidenceCfg(BaseModel):

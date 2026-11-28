@@ -43,6 +43,11 @@ rugcheck:
   use_full_report: true         # /report (undocumented schema; fields verified from live samples) else /report/summary
 
 gates:
+  curve:                         # standard curves start at 30 virtual SOL and cannot go below it
+    enabled: true
+    reject_mayhem: true          # pump.fun Mayhem Mode: fee-free pump-funded AI agent trades the coin (non-organic flow)
+    mayhem_agent_wallets: ["BwWK17cbHxwWBKZkUYvzxLcNQ1YVyaFezduWbtm2de6s"]   # pump.fun/docs/mayhem-mode
+    min_v_sol: 29.5              # below this the curve is non-standard / drained => reject
   authority:
     enabled: true
     risky_extensions: [transferFeeConfig, permanentDelegate, transferHook, pausableConfig, nonTransferable, defaultAccountState, confidentialTransferMint]
@@ -145,6 +150,8 @@ model:
   embargo_minutes: 15
   bootstrap_samples: 1000
   knn_neighbors: 200
+  knn_min_pool_factor: 2.0       # show ranges only if the eligible pool >= 2 x k (otherwise "similar" = all tokens)
+  knn_reload_minutes: 10         # refresh the kNN index and labeled-token count while running
 
 confidence:
   min_total_labeled_tokens: 20000

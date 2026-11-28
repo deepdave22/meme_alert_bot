@@ -58,3 +58,25 @@ def test_confidence_levels() -> None:
     assert compute_confidence(bad_cal, c)[0] == Confidence.LOW
     missing = Evidence("ML", True, 0.01, 500, False, 50000)
     assert compute_confidence(missing, c) == (Confidence.LOW, "key features missing")
+
+
+def test_knn_pool_guard_hides_ranges_when_pool_is_everyone(cfg: AppConfig) -> None:
+    """Real bug (2026-11-28): pool of 124 with k=200 returned every token for every query => identical ranges."""
+    import numpy as np
+    import pandas as pd
+
+    from mca.scoring.dataset import KNN_FEATURES
+    from mca.scoring.knn import KnnIndex
+
+    rng = np.random.default_rng(0)
+    n = 124
+    df = pd.DataFrame({c: rng.normal(size=n) for c in KNN_FEATURES})
+    df["mint"] = [f"m{i}" for i in range(n)]
+    df["entry_ts"] = 0.0
+    for col, v in (("max_return_15m", rng.uniform(0, 2, n)), ("max_drawdown_15m", -rng.uniform(0, 1, n)),
+                   ("final_return_15m", rng.normal(size=n)), ("rugged_15m", rng.integers(0, 2, n)),
+                   ("complete_15m", np.ones(n, bool))):
+        df[col] = v
+    nb = KnnIndex(df).query({}, 200, 10_000.0, cfg.paper)
+    assert nb.count == n and nb.pool == n
+    assert nb.pool < cfg.model.knn_min_pool_factor * cfg.model.knn_neighbors  # => scorer shows n/a

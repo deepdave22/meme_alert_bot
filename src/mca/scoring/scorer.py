@@ -27,6 +27,10 @@ class Scorer:
     async def load(self, repo: Repo) -> None:
         """Load the kNN index from past labeled data and, if allowed, the latest validated model."""
         df = await build_dataset(repo)
+        if not df.empty and self.cfg.gates.curve.reject_mayhem:
+            # Mayhem Mode coins follow non-standard curve dynamics: never "similar" to an alertable coin.
+            mayhem = await repo.mints_traded_by(self.cfg.gates.curve.mayhem_agent_wallets)
+            df = df[~df["mint"].isin(mayhem)]
         self.total_labeled = int(df["mint"].nunique()) if not df.empty else 0
         self.knn = KnnIndex(df) if not df.empty else None
         self.model_run = await repo.latest_model_run()
@@ -50,7 +54,11 @@ class Scorer:
 
     async def score(self, feats: dict[str, Any], repo: Repo, ts: float) -> ScoreResult:
         res = score_rules(feats, self.cfg.rules_v0, gates_passed=True)
-        nb = self.knn.query(feats, self.cfg.model.knn_neighbors, ts, self.cfg.paper) if self.knn else None
+        k = self.cfg.model.knn_neighbors
+        nb = self.knn.query(feats, k, ts, self.cfg.paper) if self.knn else None
+        # If the pool is not much larger than k, the "neighbours" are just everyone => not similar, show n/a.
+        if nb and nb.pool < self.cfg.model.knn_min_pool_factor * k:
+            nb = None
         n_nb = nb.count if nb else 0
         if nb and n_nb:
             res.similar_count, res.similar_median_return, res.similar_rug_rate = n_nb, nb.median_final, nb.rug_rate

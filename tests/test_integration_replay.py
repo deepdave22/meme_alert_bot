@@ -36,7 +36,7 @@ async def test_replay_fills_db_and_is_deterministic(tmp_path: Path, cfg: AppConf
     ev_file = write_events(tmp_path)
     cfg.rules_v0.alert_min_opportunity = 0  # force the alert path so it is exercised end-to-end
     cfg.rules_v0.alert_max_rug_risk = 100
-    for g in ("holders", "clusters", "wash"):
+    for g in ("curve", "holders", "clusters", "wash"):
         getattr(cfg.gates, g).enabled = False  # tiny sample: don't reject the only two tokens
     r1 = await run_replay([ev_file], str(tmp_path / "a.sqlite3"), None, cfg)
     r2 = await run_replay([ev_file], str(tmp_path / "b.sqlite3"), None, cfg)

@@ -279,6 +279,14 @@ class Repo:
             res = await c.execute(insert(s.model_runs).values(**row).returning(s.model_runs.c.id))
             return int(res.scalar_one())
 
+    async def mints_traded_by(self, wallets: Iterable[str]) -> set[str]:
+        ws = list(wallets)
+        if not ws:
+            return set()
+        async with self.engine.connect() as c:
+            q = select(s.trades.c.mint).where(s.trades.c.trader.in_(ws)).distinct()
+            return {r[0] for r in (await c.execute(q)).fetchall()}
+
     async def latest_model_run(self) -> dict[str, Any] | None:
         async with self.engine.connect() as c:
             r = (await c.execute(select(s.model_runs).order_by(s.model_runs.c.id.desc()).limit(1))).first()

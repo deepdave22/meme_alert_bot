@@ -202,3 +202,27 @@ async def test_pipeline_stops_at_first_reject_and_degrades_on_error(cfg: AppConf
     await repo.block(CREATOR, "x")
     res2 = await g.GatePipeline(cfg, [g.CreatorGate(cfg), g.HoldersGate(cfg)]).run(ctx(rec, cfg, repo))
     assert len(res2) == 1 and not res2[0].passed
+
+
+MAYHEM_AGENT = "BwWK17cbHxwWBKZkUYvzxLcNQ1YVyaFezduWbtm2de6s"  # pump.fun/docs/mayhem-mode
+
+
+async def test_curve_gate_ok_on_standard_curve(cfg: AppConfig, repo: Repo) -> None:
+    r = await g.CurveGate(cfg).check(ctx(record_with(healthy_trades(GOOD), created(GOOD)), cfg, repo))
+    assert r.passed and r.reason_code == "CURVE_OK"
+
+
+async def test_curve_gate_rejects_mayhem_mode(cfg: AppConfig, repo: Repo) -> None:
+    ts = healthy_trades(GOOD)
+    ts.insert(3, trade(GOOD, T0 + 6.5, MAYHEM_AGENT, False, 0.01, 4e5, 2.5e-8, v_sol=25.4))
+    r = await g.CurveGate(cfg).check(ctx(record_with(ts, created(GOOD)), cfg, repo))
+    assert not r.passed and r.reason_code == "CURVE_MAYHEM_MODE" and r.details["mayhem_agent_trades"] == 1
+
+
+async def test_curve_gate_rejects_drained_curve(cfg: AppConfig, repo: Repo) -> None:
+    """Real case ($REA, 2026-11-28): virtual SOL fell from 30 to ~3 within 60 s; normal curves can't go below 30."""
+    cfg.gates.curve.reject_mayhem = False
+    ts = healthy_trades(GOOD)
+    ts.append(trade(GOOD, T0 + 28, "Buyer9", True, 0.01, 1e6, 3e-9, v_sol=3.1))
+    r = await g.CurveGate(cfg).check(ctx(record_with(ts, created(GOOD)), cfg, repo))
+    assert not r.passed and r.reason_code == "CURVE_NON_STANDARD"

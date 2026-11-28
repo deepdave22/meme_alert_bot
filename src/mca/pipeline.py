@@ -64,6 +64,7 @@ class RuntimeState:
     last_flush: float = 0.0
     last_maint: float = 0.0
     last_compact: float = 0.0
+    last_scorer_reload: float = 0.0
     sol_usd: float | None = None
     sol_usd_ts: float = 0.0
 
@@ -167,6 +168,14 @@ class Pipeline:
                     await self._close(rec, reason)
             await self._heartbeat(now)
             self._trim_regime(now)
+        if self.state.last_scorer_reload == 0.0:
+            self.state.last_scorer_reload = now
+        elif now - self.state.last_scorer_reload >= self.cfg.model.knn_reload_minutes * 60:
+            self.state.last_scorer_reload = now
+            await self.flush()
+            await self.scorer.load(self.repo)  # fresh kNN pool + labeled count (deterministic in event time)
+            log.info("scorer_reloaded", labeled_tokens=self.scorer.total_labeled,
+                     knn_pool=len(self.scorer.knn) if self.scorer.knn else 0)
         if self.live and now - self.state.last_compact >= 86400:
             self.state.last_compact = now
             days = self.cfg.storage.retention_days_unlabeled_trades

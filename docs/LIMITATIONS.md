@@ -32,3 +32,13 @@
 
 ## Not advice
 This is analysis software, not financial advice. The optional India after-tax view is approximate and is not tax advice. You are responsible for your own taxes and compliance. The system never places trades, holds private keys or signs transactions.
+
+## Mayhem Mode coins (added 2026-11-28)
+- Pump.fun's Mayhem Mode agent is an experimental beta that trades opted-in coins fee-free for 24 hours. On the first live day it touched ~57% of new coins.
+- These coins are **rejected** by the `curve` gate (`CURVE_MAYHEM_MODE`) and excluded from the kNN pool. The reason: the agent's flow is not organic demand, and the curve no longer follows constant-product, so our cost and label model doesn't apply. Set `gates.curve.reject_mayhem: false` to study them.
+- The agent wallet list comes from pump.fun's docs and may change. As a backstop, any curve whose virtual SOL drops below `gates.curve.min_v_sol` (29.5) is rejected as `CURVE_NON_STANDARD`.
+- Earlier data (before this gate) still contains Mayhem coins in features and labels. `train.py` results from that data are affected.
+
+## Similar-launch ranges
+- Ranges show "n/a" until the eligible pool is at least `knn_min_pool_factor × knn_neighbors` (2 × 200 = 400 labeled launches). With a smaller pool the k "nearest" neighbours are simply everyone, so every alert would show identical numbers. This happened on 2026-11-28.
+- The kNN index and the labeled-token count refresh every `model.knn_reload_minutes` (10) of event time. Before this fix they were loaded once at startup, so the confidence line showed a stale count.

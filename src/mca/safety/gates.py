@@ -88,6 +88,36 @@ class Gate(ABC):
         return GateResult(gate=self.name, passed=True, reason_code=code, details=details, degraded=True)
 
 
+class CurveGate(Gate):
+    """Bonding-curve sanity (local, cheapest).
+
+    * Mayhem Mode: pump.fun's own fee-free AI agent trades the coin for 24h (pump.fun/docs/mayhem-mode).
+      Its flow is not organic demand and it moves virtual SOL reserves outside constant-product, so the
+      curve/cost/label model here does not apply => reject (configurable).
+    * Standard curves start at 30 virtual SOL and can never go below it; anything lower is non-standard.
+    """
+
+    name = "curve"
+
+    async def check(self, ctx: GateContext) -> GateResult:
+        g = self.cfg.gates.curve
+        agents = set(g.mayhem_agent_wallets)
+        agent_trades, min_v = 0, None
+        for t in ctx.rec.trades:
+            if t.ts > ctx.now:
+                break
+            if t.trader in agents:
+                agent_trades += 1
+            min_v = t.v_sol if min_v is None else min(min_v, t.v_sol)
+        d = {"mayhem_agent_trades": agent_trades, "min_v_sol": min_v}
+        ctx.rec.extra["mayhem"] = agent_trades > 0
+        if g.reject_mayhem and agent_trades:
+            return self.fail("CURVE_MAYHEM_MODE", **d)
+        if min_v is not None and min_v < g.min_v_sol:
+            return self.fail("CURVE_NON_STANDARD", **d)
+        return self.ok("CURVE_OK", **d)
+
+
 class CreatorGate(Gate):
     """Known-bad creator (blocklist / prior rugs in our DB) => reject."""
 
@@ -323,7 +353,7 @@ def _from_stored(gate: Gate, ctx: GateContext) -> GateResult:
 
 def build_gates(cfg: AppConfig) -> list[Gate]:
     """Gates in execution order (cheapest first)."""
-    return [g for g in (CreatorGate(cfg), HoldersGate(cfg), ClustersGate(cfg), WashGate(cfg),
+    return [g for g in (CurveGate(cfg), CreatorGate(cfg), HoldersGate(cfg), ClustersGate(cfg), WashGate(cfg),
                         SellabilityGate(cfg), AuthorityGate(cfg), RugcheckGate(cfg), MetadataGate(cfg))
             if g.enabled()]
 
