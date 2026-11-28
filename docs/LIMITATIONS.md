@@ -25,6 +25,7 @@
 - **Holder concentration comes from our own trade stream.** Tokens moved by plain transfers (airdrops, transfers to fresh wallets) are invisible to it. The public RPC returned HTTP 429 for `getTokenLargestAccounts`. RugCheck top-holder data is used as a cross-check.
 - **Sellability is best-effort.** A simulated sell would need a signed transaction from a funded wallet, and this system holds no keys. Evidence used instead: no transfer-blocking Token-2022 extensions, and observed non-creator sells.
 - **The funding-source cluster check is off by default** (`funding_check_enabled`), because it needs several RPC calls per wallet.
+- **RugCheck reports fetched at T+30s are often incomplete.** Live reports showed `totalHolders: 1` and no risks, because RugCheck indexes new tokens late. Treat a clean RugCheck result at decision time as weak evidence.
 - **RugCheck's full `/report` endpoint has no published schema.** Fields were verified against live responses and may change. The endpoint is free, but its rate limits are undocumented.
 - **Metadata on `ipfs.io` currently returns HTTP 429.** Requests are rewritten to other public gateways, which may change.
 - **The bonding-curve progress formula assumes the standard curve**: 793.1M real tokens at start, verified on chain on 2026-11-28. Non-standard curves would show the wrong progress.
