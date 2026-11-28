@@ -1,0 +1,26 @@
+{
+ "status": 200,
+ "body": {
+  "tokenProgram": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+  "tokenType": "",
+  "risks": [
+   {
+    "name": "Single holder ownership",
+    "value": "50.54%",
+    "description": "One user holds a large amount of the token supply",
+    "score": 5054,
+    "level": "danger"
+   },
+   {
+    "name": "High holder concentration",
+    "value": "",
+    "description": "The top 10 users hold more than 50% token supply",
+    "score": 1005,
+    "level": "warn"
+   }
+  ],
+  "score": 6060,
+  "score_normalised": 43,
+  "lpLockedPct": 100
+ }
+}

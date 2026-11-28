@@ -1,0 +1,1 @@
+This IPFS gateway is switching to a service worker gateway only. See https://gatewaychanges.ipfs.io#/ipfs/QmUbreQVXB1Q78zbiADnSxfJeKzYvKcjJYWi2XsphCYFwZ for more information.

@@ -1,0 +1,284 @@
+{
+ "status": 200,
+ "body": {
+  "mint": "F1R2kGvamB8eUyCTDwcwZA5ApfF8c5jraGruFBmSpump",
+  "tokenProgram": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+  "creator": "HxUYfmeZzb49qxDBmhguc6yrcGe77zX6qocNp1xXVgPS",
+  "creatorBalance": 0,
+  "token": {
+   "mintAuthority": null,
+   "supply": 2000000000000000,
+   "decimals": 6,
+   "isInitialized": true,
+   "freezeAuthority": null
+  },
+  "token_extensions": {
+   "nonTransferable": false,
+   "transferFeeConfig": null,
+   "defaultAccountState": null,
+   "permanentDelegate": null,
+   "metadataPointer": {
+    "authority": null,
+    "metadataAddress": "F1R2kGvamB8eUyCTDwcwZA5ApfF8c5jraGruFBmSpump"
+   },
+   "groupPointer": null,
+   "groupMemberPointer": null,
+   "tokenMetadata": {
+    "authority": null,
+    "mint": "F1R2kGvamB8eUyCTDwcwZA5ApfF8c5jraGruFBmSpump",
+    "name": "\u53d1\u5c04",
+    "symbol": "\u53d1\u5c04",
+    "uri": "https://ipfs.io/ipfs/QmUbreQVXB1Q78zbiADnSxfJeKzYvKcjJYWi2XsphCYFwZ",
+    "additionalMetadata": {}
+   },
+   "mintCloseAuthority": null,
+   "confidentialTransferMint": null,
+   "interestBearingConfig": null,
+   "transferHook": null,
+   "confidentialTransferFeeConfig": null,
+   "tokenGroup": null,
+   "tokenGroupMember": null,
+   "scaledUiAmountConfig": null,
+   "pausableConfig": null
+  },
+  "tokenMeta": {
+   "name": "\u53d1\u5c04",
+   "symbol": "\u53d1\u5c04",
+   "uri": "https://ipfs.io/ipfs/QmUbreQVXB1Q78zbiADnSxfJeKzYvKcjJYWi2XsphCYFwZ",
+   "mutable": false,
+   "updateAuthority": "11111111111111111111111111111111"
+  },
+  "topHolders": [
+   {
+    "address": "2TUL4BKqx5Anj63Ybf2REvegHfdEE3ARrxv6LfH4evHN",
+    "amount": 1010814875687342,
+    "decimals": 6,
+    "pct": 50.5407437843671,
+    "uiAmount": 1010814875.687342,
+    "uiAmountString": "1010814875.687342",
+    "owner": "BwWK17cbHxwWBKZkUYvzxLcNQ1YVyaFezduWbtm2de6s",
+    "insider": false
+   },
+   {
+    "address": "2Cv8oLfjEsqu2YNoo2u4q565jiCDwg88Jo4htPMtmcjH",
+    "amount": 988943160627439,
+    "decimals": 6,
+    "pct": 49.44715803137195,
+    "uiAmount": 988943160.627439,
+    "uiAmountString": "988943160.627439",
+    "owner": "Dio54KYdb8PkKDhFgNkEXq9UNSbirj2VpdQ4MeneSDNT",
+    "insider": false
+   },
+   {
+    "address": "9d7VsAPM8kuyThsxn6dmAYPk1cdZ3bpxNdhFbsh1uk1y",
+    "amount": 0,
+    "decimals": 6,
+    "pct": 0,
+    "uiAmount": 0,
+    "uiAmountString": "0",
+    "owner": "GWCeGoC4ktDLrBnRbFV5Nz2cBJbMXgEkkUCmr29rifpa",
+    "insider": false
+   },
+   {
+    "address": "B8to7jD5YLr7Myv8DUfSe94ykJDbKAmFV92WUQA25QRd",
+    "amount": 0,
+    "decimals": 6,
+    "pct": 0,
+    "uiAmount": 0,
+    "uiAmountString": "0",
+    "owner": "677m4c7WWoNJ3KzLfc7dQFmPQfy1iSymSAS3cUeizmDH",
+    "insider": false
+   },
+   {
+    "address": "Dr4hEeqcGo64aPU28YdPSaF5XrN3nvJ3JqimiCjvJQ6s",
+    "amount": 0,
+    "decimals": 6,
+    "pct": 0,
+    "uiAmount": 0,
+    "uiAmountString": "0",
+    "owner": "HxUYfmeZzb49qxDBmhguc6yrcGe77zX6qocNp1xXVgPS",
+    "insider": false
+   },
+   {
+    "address": "EZKzX4cpQ3MGFwo4rwK7zpoNuMcFu1xKX9GmUcL1DEbn",
+    "amount": 0,
+    "decimals": 6,
+    "pct": 0,
+    "uiAmount": 0,
+    "uiAmountString": "0",
+    "owner": "CrePkYs4hi89wgD6B67A5oqnLyVzMzHg1tk5nW14DsEz",
+    "insider": false
+   },
+   {
+    "address": "H1oxcaCWDCJfBRLWHdKxpCmD7pw3pibdiQct7FZ3qUfY",
+    "amount": 0,
+    "decimals": 6,
+    "pct": 0,
+    "uiAmount": 0,
+    "uiAmountString": "0",
+    "owner": "BXNxAhNHgrMXHuu1GcchsNxgDQquY85pCqW9ry9gmPro",
+    "insider": false
+   },
+   {
+    "address": "HBkYFpVDQEGjx4iSKfWxcBj6oqvsxUtxh2QHvs2kKvuP",
+    "amount": 0,
+    "decimals": 6,
+    "pct": 0,
+    "uiAmount": 0,
+    "uiAmountString": "0",
+    "owner": "Cq8W6hbTJjeD2yQ5uNKKPC9FMEDpk2G9fQMe7iCc9ZqN",
+    "insider": false
+   }
+  ],
+  "freezeAuthority": null,
+  "mintAuthority": null,
+  "risks": [
+   {
+    "name": "Single holder ownership",
+    "value": "50.54%",
+    "description": "One user holds a large amount of the token supply",
+    "score": 5054,
+    "level": "danger"
+   },
+   {
+    "name": "High holder concentration",
+    "value": "",
+    "description": "The top 10 users hold more than 50% token supply",
+    "score": 1005,
+    "level": "warn"
+   }
+  ],
+  "score": 6060,
+  "score_normalised": 43,
+  "fileMeta": {
+   "description": "",
+   "name": "\u53d1\u5c04",
+   "symbol": "\u53d1\u5c04",
+   "image": ""
+  },
+  "lockerOwners": {},
+  "lockers": {},
+  "lockerScanStatus": "none",
+  "markets": [
+   {
+    "pubkey": "Dio54KYdb8PkKDhFgNkEXq9UNSbirj2VpdQ4MeneSDNT",
+    "marketType": "pump_fun",
+    "mintA": "F1R2kGvamB8eUyCTDwcwZA5ApfF8c5jraGruFBmSpump",
+    "mintB": "So11111111111111111111111111111111111111112",
+    "mintLP": "11111111111111111111111111111111",
+    "liquidityA": "AuLLwuxvRjVwmXsySSroV3jzffzLGW7wm9WwYKxEXfi7",
+    "liquidityB": "Dio54KYdb8PkKDhFgNkEXq9UNSbirj2VpdQ4MeneSDNT",
+    "mintAAccount": {
+     "mintAuthority": null,
+     "supply": 2000000000000000,
+     "decimals": 6,
+     "isInitialized": true,
+     "freezeAuthority": null
+    },
+    "mintBAccount": {
+     "mintAuthority": null,
+     "supply": 0,
+     "decimals": 9,
+     "isInitialized": false,
+     "freezeAuthority": null
+    },
+    "mintLPAccount": {
+     "mintAuthority": null,
+     "supply": 0,
+     "decimals": 0,
+     "isInitialized": false,
+     "freezeAuthority": null
+    },
+    "liquidityAAccount": {
+     "mint": "F1R2kGvamB8eUyCTDwcwZA5ApfF8c5jraGruFBmSpump",
+     "owner": "Dio54KYdb8PkKDhFgNkEXq9UNSbirj2VpdQ4MeneSDNT",
+     "amount": 782043160627439,
+     "delegate": null,
+     "state": 0,
+     "delegatedAmount": 0,
+     "closeAuthority": null
+    },
+    "liquidityBAccount": {
+     "mint": "So11111111111111111111111111111111111111112",
+     "owner": "Dio54KYdb8PkKDhFgNkEXq9UNSbirj2VpdQ4MeneSDNT",
+     "amount": 13856477,
+     "delegate": null,
+     "state": 0,
+     "delegatedAmount": 0,
+     "closeAuthority": null
+    },
+    "lp": {
+     "baseMint": "F1R2kGvamB8eUyCTDwcwZA5ApfF8c5jraGruFBmSpump",
+     "quoteMint": "So11111111111111111111111111111111111111112",
+     "lpMint": "11111111111111111111111111111111",
+     "quotePrice": 70.9828791918352,
+     "basePrice": 4.074037069709512e-06,
+     "base": 782043160.627439,
+     "quote": 0.013856477,
+     "reserveSupply": 13856477,
+     "currentSupply": 0,
+     "quoteUSD": 0.9835726329154431,
+     "baseUSD": 3186.072826508977,
+     "pctReserve": 0,
+     "pctSupply": 0,
+     "holders": null,
+     "totalTokensUnlocked": 0,
+     "tokenSupply": 0,
+     "lpLocked": 13856477,
+     "lpUnlocked": 0,
+     "lpLockedPct": 100,
+     "lpLockedUSD": 3187.0563991418926,
+     "lpMaxSupply": 0,
+     "lpCurrentSupply": 0,
+     "lpTotalSupply": 13856477
+    }
+   }
+  ],
+  "totalMarketLiquidity": 3187.0563991418926,
+  "totalStableLiquidity": 0.9835726329154431,
+  "totalLPProviders": 0,
+  "totalHolders": 8,
+  "price": 4.074037069709512e-06,
+  "rugged": false,
+  "tokenType": "",
+  "transferFee": {
+   "pct": 0,
+   "maxAmount": 0,
+   "authority": "11111111111111111111111111111111"
+  },
+  "knownAccounts": {
+   "AuLLwuxvRjVwmXsySSroV3jzffzLGW7wm9WwYKxEXfi7": {
+    "name": "Pump Fun",
+    "type": "AMM"
+   },
+   "Dio54KYdb8PkKDhFgNkEXq9UNSbirj2VpdQ4MeneSDNT": {
+    "name": "Pump Fun",
+    "type": "AMM"
+   },
+   "Dy6hJTz37bxfvTezrvHTx6V3vTMURpTiFBnNYkHbgHZq": {
+    "name": "Printr Stake Pool",
+    "type": "LOCKER"
+   },
+   "HxUYfmeZzb49qxDBmhguc6yrcGe77zX6qocNp1xXVgPS": {
+    "name": "Creator",
+    "type": "CREATOR"
+   }
+  },
+  "events": [],
+  "verification": null,
+  "validation": {
+   "validated": false
+  },
+  "graphInsidersDetected": 0,
+  "insiderNetworks": null,
+  "detectedAt": "2026-11-28T08:15:47.950068169Z",
+  "creatorTokens": null,
+  "launchpad": {
+   "name": "Pump.Fun",
+   "logo": "https://api.rugcheck.xyz/public/logos/pump_fun.png",
+   "url": "https://x.com/pumpfun",
+   "platform": "pump_fun"
+  },
+  "deployPlatform": "unknown"
+ }
+}

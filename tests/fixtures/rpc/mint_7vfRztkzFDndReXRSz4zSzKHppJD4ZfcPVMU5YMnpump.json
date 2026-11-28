@@ -1,0 +1,51 @@
+{
+ "jsonrpc": "2.0",
+ "result": {
+  "context": {
+   "apiVersion": "4.4.2",
+   "slot": 474883042
+  },
+  "value": {
+   "data": {
+    "parsed": {
+     "info": {
+      "decimals": 6,
+      "extensions": [
+       {
+        "extension": "metadataPointer",
+        "state": {
+         "authority": null,
+         "metadataAddress": "7vfRztkzFDndReXRSz4zSzKHppJD4ZfcPVMU5YMnpump"
+        }
+       },
+       {
+        "extension": "tokenMetadata",
+        "state": {
+         "additionalMetadata": [],
+         "mint": "7vfRztkzFDndReXRSz4zSzKHppJD4ZfcPVMU5YMnpump",
+         "name": "Robinhood",
+         "symbol": "Robinhood",
+         "updateAuthority": null,
+         "uri": "https://ipfs.io/ipfs/bafkreidagqfxq27ujuvj4knhvsbhksdk7dzfk3bjzcfu6p5tdypmzzlrim"
+        }
+       }
+      ],
+      "freezeAuthority": null,
+      "isInitialized": true,
+      "mintAuthority": null,
+      "supply": "1000000000000000"
+     },
+     "type": "mint"
+    },
+    "program": "spl-token-2022",
+    "space": 416
+   },
+   "executable": false,
+   "lamports": 2763520,
+   "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+   "rentEpoch": 18446744073709551615,
+   "space": 416
+  }
+ },
+ "id": 1
+}
