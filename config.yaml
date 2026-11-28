@@ -88,7 +88,7 @@ decision:
   gate_budget_ms: 3000
 
 rules_v0:
-  alert_min_opportunity: 60
+  alert_min_opportunity: 40       # set from the first live sample (2026-11-28, ~170 tokens: p90=25, max=50) => ~top 2%. UNVALIDATED; retune with scripts/daily_report.py calibration
   alert_max_rug_risk: 50
   opportunity_weights:          # each signal is normalized 0..1 then weighted; sum -> 0..100
     unique_buyers: 0.25         # norm: min(x / 40, 1)
