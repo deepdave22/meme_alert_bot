@@ -1,0 +1,19 @@
+services:
+  mca:
+    build: .
+    container_name: mca-alerts
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./data:/app/data
+      - ./config.yaml:/app/config.yaml:ro
+    ports:
+      - "127.0.0.1:9108:9108"   # /metrics (localhost only)
+    healthcheck:
+      test: ["CMD", "uv", "run", "--no-dev", "python", "scripts/health.py"]
+      interval: 120s
+      timeout: 30s
+      start_period: 300s
+      retries: 3
