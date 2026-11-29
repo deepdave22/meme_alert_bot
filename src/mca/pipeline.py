@@ -95,6 +95,85 @@ class Pipeline:
         self.smart_wallets = await self.repo.smart_wallets()
         await self.scorer.load(self.repo)
 
+    async def recover_orphans(self) -> dict[str, int]:
+        """Finish work a previous process left behind (crash, kill, container restart).
+
+        Tracking lives in memory, so after a restart some tokens are still non-terminal in the DB and some
+        paper trades are still OPEN. Per token, observed data ends at the first global silence in the trade
+        stream after its launch (= the process that tracked it went down), capped by the last stored trade:
+          * open tokens are labeled (``complete`` flags stay honest) and CLOSED with reason ``restart``;
+          * paper trades whose whole window lies before that point are settled exactly as they would have been;
+          * paper trades whose window overlaps the downtime are marked VOID/``restart_gap`` (their TP/SL
+            path is unknown) and are excluded from PnL, never guessed.
+        Must run before new events are processed.
+        """
+        last_alive = await self.repo.max_trade_ts()
+        if last_alive is None:
+            return {"tokens": 0, "paper_settled": 0, "paper_void": 0}
+        open_states = (TokenState.NEW, TokenState.OBSERVING, TokenState.SCORED, TokenState.ALERTED,
+                       TokenState.TRACKING_OUTCOME)
+        by_mint = {pt["mint"]: pt for pt in await self.repo.open_paper_trades()}
+        gap_s = self.cfg.tracking.restart_gap_s
+        horizon = (self.cfg.tracking.max_track_minutes + self.cfg.paper.time_stop_min) * 60 + 3600
+
+        async def data_end(since: float) -> float:
+            g = await self.repo.data_end_after(since, gap_s, horizon)
+            return min(g, last_alive) if g is not None else last_alive
+
+        saved_now = self.now
+        n_tok = settled = void = 0
+        try:
+            for row in await self.repo.tokens_in_states(open_states):
+                self.now = await data_end(float(row["created_ts"]))
+                rec = await self._rebuild_record(row)
+                pt = by_mint.get(rec.mint)
+                if pt is not None:
+                    alert = await self.repo.get_alert(int(pt["alert_id"]))
+                    rec.alert_id, rec.alert_ts = int(pt["alert_id"]), float(pt["signal_ts"])
+                    rec.extra["paper_id"] = int(pt["id"])
+                    rec.extra["alert_price"] = alert.get("entry_price") if alert else None
+                self.tracker.records[rec.mint] = rec
+                await self._close(rec, "restart")  # labels + settles the paper trade if its window is done
+                n_tok += 1
+                settled += int(bool(rec.extra.get("paper_done")))
+            for pt in await self.repo.open_paper_trades():  # window overlaps downtime (or token already closed)
+                end = await data_end(float(pt["signal_ts"]))
+                trades = [self._trade_from_row(r) for r in await self.repo.trades_for_mint(pt["mint"])
+                          if float(r["ts"]) <= end]
+                res = simulate(self.cfg.paper, trades, float(pt["signal_ts"]), end)
+                res.pop("signal_ts", None)
+                if res["status"] == "OPEN":
+                    await self.repo.update_paper_trade(int(pt["id"]), status="VOID", exit_reason="restart_gap")
+                    void += 1
+                else:
+                    await self.repo.update_paper_trade(int(pt["id"]), **res)
+                    settled += 1
+        finally:
+            self.now = saved_now
+        out = {"tokens": n_tok, "paper_settled": settled, "paper_void": void, "last_alive_ts": int(last_alive)}
+        if n_tok or settled or void:
+            log.info("recovered_after_restart", **out)
+        return out
+
+    @staticmethod
+    def _trade_from_row(r: dict[str, Any]) -> Trade:
+        return Trade(**{k: r[k] for k in Trade.model_fields if k in r and r[k] is not None and k != "kind"})
+
+    async def _rebuild_record(self, row: dict[str, Any]) -> TokenRecord:
+        ev = TokenCreated(ts=float(row["created_ts"]), mint=row["mint"], name=row.get("name") or "",
+                          symbol=row.get("symbol") or "", uri=row.get("uri") or "", creator=row.get("creator") or "",
+                          bonding_curve=row.get("bonding_curve") or "", signature=row.get("signature") or "",
+                          slot=row.get("slot"), initial_buy_sol=row.get("initial_buy_sol"),
+                          initial_buy_tokens=row.get("initial_buy_tokens"), source=row.get("source") or "")
+        rec = TokenRecord(created=ev)
+        for r in await self.repo.trades_for_mint(rec.mint):
+            if float(r["ts"]) <= self.now:  # only data observed by the process that tracked it
+                rec.apply_trade(self._trade_from_row(r))
+        rec.snap_idx = 10**9  # stored snapshots stay as they are; do not re-emit any
+        rec.migrated_ts = row.get("migrated_ts")
+        rec.state = TokenState(row["state"])
+        return rec
+
     async def run(self, source: DataSource) -> None:
         self.source = source
         async for ev in source.events():

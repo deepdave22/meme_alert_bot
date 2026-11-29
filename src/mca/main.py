@@ -121,6 +121,7 @@ async def amain(duration_s: float | None, force_disconnect_after: float | None) 
     rugcheck = RugcheckClient(cfg.rugcheck) if cfg.rugcheck.enabled else None
     p = Pipeline(cfg, repo, tg, source=source, rpc=rpc, rugcheck=rugcheck, http=http, live=True)
     await p.start()
+    await p.recover_orphans()  # finish tokens/paper trades a previous run left open
     cmds = CommandProcessor(p, tg)
     server = await serve_metrics(cfg.metrics.http_port)
     tasks = [asyncio.create_task(cmds.poll_forever(), name="telegram_commands"),
@@ -164,6 +165,8 @@ async def amain(duration_s: float | None, force_disconnect_after: float | None) 
         with contextlib.suppress(asyncio.CancelledError, Exception):
             await consumer
         await source.close()
+        with contextlib.suppress(Exception):
+            await p.shutdown()  # label + close tracked tokens; unfinished paper trades are handled on next start
         await p.flush()
         server.close()
         await http.aclose()

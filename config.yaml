@@ -15,6 +15,7 @@ ingest:
   tick_interval_s: 1.0          # wall-clock tick for timers in live mode
 
 tracking:
+  restart_gap_s: 20              # recovery: a global trade silence this long = our process was down
   max_tracked_mints: 300
   max_track_minutes: 60
   dead_after_minutes: 10        # no trades for N minutes => CLOSED

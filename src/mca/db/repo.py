@@ -7,7 +7,7 @@ from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import Table, delete, event, func, insert, select, update
+from sqlalchemy import Table, delete, event, func, insert, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.engine import Row
@@ -258,6 +258,34 @@ class Repo:
             return _rows((await c.execute(select(s.feedback))).fetchall())
 
     # ---- paper -------------------------------------------------------------
+    async def open_paper_trades(self) -> list[dict[str, Any]]:
+        async with self.engine.connect() as c:
+            return _rows((await c.execute(select(s.paper_trades).where(s.paper_trades.c.status == "OPEN")
+                                          .order_by(s.paper_trades.c.id))).fetchall())
+
+    async def tokens_in_states(self, states: Iterable[TokenState]) -> list[dict[str, Any]]:
+        vals = [st.value for st in states]
+        async with self.engine.connect() as c:
+            return _rows((await c.execute(select(s.tokens).where(s.tokens.c.state.in_(vals))
+                                          .order_by(s.tokens.c.created_ts))).fetchall())
+
+    async def data_end_after(self, since_ts: float, gap_s: float, horizon_s: float) -> float | None:
+        """Last trade ts before the first silence > gap_s in the *global* trade stream after since_ts
+        (looking at most horizon_s ahead). pump.fun trades arrive several times a second, so a global
+        silence means our process was down; None if no such gap in the horizon."""
+        q = text("""
+            SELECT prev FROM (
+                SELECT ts, LAG(ts) OVER (ORDER BY ts) AS prev FROM trades WHERE ts >= :a AND ts <= :b
+            ) WHERE prev IS NOT NULL AND ts - prev > :gap ORDER BY ts LIMIT 1""")
+        async with self.engine.connect() as c:
+            v = (await c.execute(q, {"a": since_ts, "b": since_ts + horizon_s, "gap": gap_s})).scalar()
+        return float(v) if v is not None else None
+
+    async def max_trade_ts(self) -> float | None:
+        async with self.engine.connect() as c:
+            v = (await c.execute(select(func.max(s.trades.c.ts)))).scalar()
+        return float(v) if v is not None else None
+
     async def add_paper_trade(self, row: dict[str, Any]) -> int:
         async with self.engine.begin() as c:
             res = await c.execute(insert(s.paper_trades).values(**row).returning(s.paper_trades.c.id))

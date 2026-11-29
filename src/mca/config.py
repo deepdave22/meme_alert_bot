@@ -44,6 +44,7 @@ class TrackingCfg(BaseModel):
     dead_after_minutes: float = 10
     snapshot_5s_until_s: int = 900
     snapshot_30s_until_s: int = 3600
+    restart_gap_s: float = 20.0  # global trade-stream silence that marks process downtime (recovery)
 
 
 class StorageCfg(BaseModel):
