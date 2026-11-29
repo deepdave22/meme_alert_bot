@@ -42,3 +42,14 @@ This is analysis software, not financial advice. The optional India after-tax vi
 ## Similar-launch ranges
 - Ranges show "n/a" until the eligible pool is at least `knn_min_pool_factor × knn_neighbors` (2 × 200 = 400 labeled launches). With a smaller pool the k "nearest" neighbours are simply everyone, so every alert would show identical numbers. This happened on 2026-11-28.
 - The kNN index and the labeled-token count refresh every `model.knn_reload_minutes` (10) of event time. Before this fix they were loaded once at startup, so the confidence line showed a stale count.
+
+## SQLite under Docker Desktop (incident 2026-11-28)
+- The DB used to sit on a `./data` bind mount. Reading it from Windows while the container was writing corrupted it ("database disk image is malformed"). The bot then crash-looped for about 37 h, 762 restarts, with no data collected.
+- **Recovery:** `sqlite3 .recover` restored all tables. About 40 of 223k price snapshots and 6 of 182k trades were lost. The corrupt original is kept in `data/corrupt-2026-11-30/`.
+- **Fix:**
+  - Data now lives in the named Docker volume `mca-data`, on a Linux filesystem with working locks.
+  - Scripts run inside the container (`docker compose exec mca …`).
+  - The health check reads `/metrics` instead of the DB.
+- **Still true:**
+  - A crash-looping container cannot send the Telegram heartbeat, so watch `docker ps` for "Restarting".
+  - Open paper trades for coins tracked in memory are lost on restart.

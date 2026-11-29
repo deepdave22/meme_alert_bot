@@ -26,6 +26,11 @@ uv run python -m mca.main
 docker compose up --build -d
 ```
 
+**With Docker the data lives in the named volume `mca-data`, not in `./data`.** Run every script *inside* the
+container, for example `docker compose exec mca uv run --no-dev python scripts/stats.py`. Never open the live
+SQLite file from the host while the bot is running. On Docker Desktop, SQLite locking does not work across a
+Windows bind mount, and doing this corrupted the DB once (2026-11-28; see LIMITATIONS).
+
 Without Telegram credentials the bot runs in **dry-run**: alerts are written to `data/outbox.jsonl` and to the log instead of being sent.
 
 To set up Telegram:

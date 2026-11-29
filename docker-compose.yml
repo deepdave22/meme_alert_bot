@@ -7,7 +7,10 @@ services:
       - path: .env
         required: false
     volumes:
-      - ./data:/app/data
+      # Named volume, NOT a ./data bind mount: on Docker Desktop (Windows/macOS) SQLite file locking does
+      # not work across a bind mount, and reading the DB from the host while the app writes corrupted it
+      # (2026-11-28). Run scripts inside the container: docker compose exec mca uv run --no-dev python scripts/stats.py
+      - mca-data:/app/data
       - ./config.yaml:/app/config.yaml:ro
     ports:
       - "127.0.0.1:9108:9108"   # /metrics (localhost only)
@@ -17,3 +20,6 @@ services:
       timeout: 30s
       start_period: 300s
       retries: 3
+
+volumes:
+  mca-data:
